@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo visor 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calma de estudio de interiorismo, aire y detalle fino.
+   IDEA: la lámina de presentación de un proyecto, con la maqueta viva en el centro.
+   PICTURE: una sala amueblada en 3D que se recorre, cambia de acabados y de luz.
+   COLOUR and TYPE: yeso blanco, tinta cálida, acento ocre; Outfit en pesos ligeros.
+   LAYOUT: título breve, maqueta a todo lo ancho, controles bajo ella, tres notas al final. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f4f0,#15171a);--ink:light-dark(#1f1d1a,#ece8e1);--mute:light-dark(#6f6a62,#a29d94);
+  --line:light-dark(#dcd6cc,#2c2f33);--card:light-dark(#ffffff,#1d2024);--acc:#c8902e;--stage:light-dark(#e7e3dc,#0f1114)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:18px}
+.brand{font-weight:500;letter-spacing:.02em;color:var(--mute);font-size:15px;margin:0 0 18px}
+h1{font-weight:400;font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px;text-wrap:balance;max-width:16ch}
+.lede{margin:0;color:var(--mute);max-width:60ch;font-size:17px}
+.stage{position:relative;height:clamp(380px,64vh,680px);border-radius:18px;overflow:hidden;background:var(--stage);border:1px solid var(--line)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;text-align:center;padding:20px}
+.hint{position:absolute;left:14px;bottom:14px;background:rgba(20,20,20,.62);color:#fff;font-size:13px;padding:7px 12px;border-radius:99px;pointer-events:none;transition:opacity .6s}
+.fs{position:absolute;right:12px;top:12px}
+.bar{display:flex;flex-wrap:wrap;gap:18px 34px;margin-top:18px;align-items:flex-start}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp>span{font-size:13px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sw{width:44px;padding:0;display:grid;place-items:center}
+.sw i{width:26px;height:26px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sw[aria-pressed=true]{background:var(--card);border:2px solid var(--ink)}
+.fname{font-size:14px;color:var(--mute);align-self:center;margin-left:4px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.note h2{font-size:19px;font-weight:500;margin:0 0 6px;line-height:1.25}
+.note p{margin:0;color:var(--mute);font-size:16px}
+footer{color:var(--mute);font-size:13px;padding-top:0}
+footer a{color:inherit}
+.ar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+model-viewer{display:block;width:100%;height:clamp(340px,52vh,500px);border-radius:18px;background:var(--stage);border:1px solid var(--line);--poster-color:transparent;--progress-bar-color:var(--acc)}
+.arbtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#1f1d1a;color:#fff;border:0;padding:0 24px;font-weight:500;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.arbtn:hover{background:#000}
+.tag{font-size:13px;color:var(--mute)}
+.ar h2{font-weight:400;font-size:clamp(28px,3.4vw,36px);line-height:1.1;margin:6px 0 10px;text-wrap:balance}
+.ar p{margin:0 0 14px;color:var(--mute)}
+.ar ol{margin:14px 0 0;padding-left:20px;color:var(--mute)}
+.ar ol li{margin-bottom:4px}
+.stat{border-left:3px solid var(--acc);padding:6px 12px;color:var(--ink)!important;background:var(--card);border-radius:0 8px 8px 0}
+@media(max-width:760px){.ar{grid-template-columns:1fr}}
+@media(max-width:600px){.bar{gap:16px}.hint{font-size:12px;right:14px;text-align:center}}
+@media(prefers-reduced-motion:reduce){.hint{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <p class="brand">Demo · Visor 3D para páginas de interiorismo</p>
+  <h1>Recorre el proyecto antes de construirlo</h1>
+  <p class="lede">Gira la sala, acércate a los detalles, cambia los acabados y mira cómo se ve de día y de noche.</p>
+</div></header>
+
+<main class="band" style="padding-top:8px"><div class="wrap">
+  <div class="stage" id="stage">
+    <div class="msg" id="msg">Cargando la sala en 3D…</div>
+    <div class="hint" id="hint">Arrastra para girar · rueda o pellizca para acercar</div>
+    <button class="fs" id="fs" type="button">Pantalla completa</button>
+  </div>
+
+  <div class="bar">
+    <div class="grp"><span>Vista</span><div class="row" id="views"></div></div>
+    <div class="grp"><span>Acabados</span><div class="row" id="pals"></div></div>
+    <div class="grp"><span>Luz</span><div class="row" id="lights"></div></div>
+    <div class="grp"><span>Movimiento</span><div class="row"><button type="button" id="spin" aria-pressed="false">Girar solo</button></div></div>
+  </div>
+</div></main>
+
+<section class="band" id="ar"><div class="wrap ar">
+  <model-viewer id="mv" src="models/sofa.glb" alt="Sofá de terciopelo en 3D" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="35deg 72deg auto" interaction-prompt="none">
+    <button slot="ar-button" class="arbtn" type="button">Ver en tu espacio</button>
+  </model-viewer>
+  <div>
+    <span class="tag">Así se vería en la ficha de un producto de la tienda</span>
+    <h2>Sofá de terciopelo</h2>
+    <p>Elige el color y pulsa «Ver en tu espacio»: la cámara del celular se abre y el sofá aparece sobre tu piso, en tamaño real.</p>
+    <div class="row" id="fabrics"></div>
+    <p class="stat" id="arstat" style="margin-top:16px">Cargando el sofá en 3D…</p>
+    <ol>
+      <li>Apunta la cámara al piso y muévela despacio.</li>
+      <li>Cuando aparezca el sofá, arrástralo para moverlo y gíralo con dos dedos.</li>
+      <li>Camina alrededor para verlo desde todos los lados.</li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:8px"><div class="wrap notes">
+  <div class="note"><h2>Con sus propios diseños</h2><p>En su página irían sus proyectos reales, exportados en formato .glb desde SketchUp, Revit, Blender u otro programa de diseño 3D.</p></div>
+  <div class="note"><h2>Funciona en el celular</h2><p>Se gira con el dedo y se acerca pellizcando. No hay que instalar nada: se abre directamente en el navegador.</p></div>
+  <div class="note"><h2>Realidad aumentada en la tienda</h2><p>Cada mueble con su modelo 3D tendría el botón «Ver en tu espacio». Funciona en iPhone y Android sin instalar ninguna app.</p></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Sala de ejemplo creada para esta demostración; no es un proyecto real. Modelo 3D del sofá: © 2021 Wayfair LLC, <a href="https://creativecommons.org/licenses/by/4.0/">licencia CC BY 4.0</a>, tomado de <a href="https://github.com/KhronosGroup/glTF-Sample-Assets">Khronos glTF Sample Assets</a>.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const stage=document.getElementById('stage'),msg=document.getElementById('msg'),hint=document.getElementById('hint');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const PALS=[
+  {n:'Arena',fab:'#d8c9b2',pil:'#c8902e',wall:'#ebe6de',rug:'#b8a487',chair:'#8a6a4f'},
+  {n:'Salvia',fab:'#9eab98',pil:'#e4d6bf',wall:'#e6e8e1',rug:'#c9c1b1',chair:'#5d6b5b'},
+  {n:'Terracota',fab:'#b9704f',pil:'#2f3b44',wall:'#efe4d8',rug:'#d3bfa4',chair:'#3e4a52'},
+  {n:'Grafito',fab:'#4b4f55',pil:'#c8902e',wall:'#3a3d42',rug:'#8d867b',chair:'#a88d6c'}
+];
+const VIEWS=[
+  {n:'General',p:[4.2,3.0,4.6],t:[0,0.7,-0.9]},
+  {n:'Frontal',p:[0.3,1.5,4.6],t:[0.3,1,-1.6]},
+  {n:'Rincón de lectura',p:[-0.4,1.4,1.4],t:[-2.2,1,-2.2]},
+  {n:'Planta',p:[0.01,10,0.6],t:[0,0,0]}
+];
+
+if(!window.THREE||!THREE.OrbitControls){msg.textContent='No se pudo cargar el visor 3D. Revisa la conexión a internet.';}
+else{try{init()}catch(e){msg.textContent='Este navegador no puede mostrar gráficos 3D.';console.error(e)}}
+
+function init(){
+  const r=new THREE.WebGLRenderer({antialias:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,2));
+  r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;
+  r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+  stage.prepend(r.domElement);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(40,1,0.1,100);
+  const ctl=new THREE.OrbitControls(cam,r.domElement);
+  ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2.05;ctl.minDistance=1.2;ctl.maxDistance=15;ctl.autoRotateSpeed=1.2;
+  cam.position.set(...VIEWS[0].p);ctl.target.set(...VIEWS[0].t);
+
+  const mat=(c,ro=0.85,me=0)=>new THREE.MeshStandardMaterial({color:c,roughness:ro,metalness:me});
+  const add=(geo,m,x,y,z,par=scene)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o};
+  const box=(w,h,d,m,x,y,z,par)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,par);
+  const cyl=(a,b,h,m,x,y,z,par,s=36)=>add(new THREE.CylinderGeometry(a,b,h,s),m,x,y,z,par);
+
+  // Texturas dibujadas en el momento (sin imágenes externas)
+  const tex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep)}return t};
+  const wood=tex(512,512,(g,w,h)=>{const tones=['#b98c5f','#a97d52','#c19767','#b08458','#a47548'];for(let i=0;i<8;i++){g.fillStyle=tones[i%5];g.fillRect(0,i*64,w,64);g.fillStyle='rgba(60,35,15,.25)';g.fillRect(0,i*64,w,2);const off=(i*173)%w;g.fillRect(off,i*64,2,64);for(let k=0;k<14;k++){g.fillStyle='rgba(80,50,20,.07)';g.fillRect(0,i*64+4+k*4,w,1)}}},[3,3]);
+  const art=tex(512,340,(g,w,h)=>{g.fillStyle='#efe9df';g.fillRect(0,0,w,h);g.fillStyle='#c8902e';g.beginPath();g.arc(w*.36,h*.52,h*.3,0,7);g.fill();g.fillStyle='#2f3b44';g.fillRect(w*.52,h*.18,w*.22,h*.64);g.fillStyle='#b9704f';g.beginPath();g.moveTo(w*.62,h*.82);g.lineTo(w*.86,h*.82);g.lineTo(w*.74,h*.4);g.fill()});
+
+  const M={floor:mat('#ffffff',0.6),wall:mat(PALS[0].wall,0.95),fab:mat(PALS[0].fab,0.95),pil:mat(PALS[0].pil,0.9),rug:mat(PALS[0].rug,1),rugIn:mat('#f1ebe1',1),
+    chair:mat(PALS[0].chair,0.9),oak:mat('#a97b4f',0.55),dark:mat('#2a2622',0.5,0.3),brass:mat('#c9a15a',0.35,0.8),
+    shade:new THREE.MeshStandardMaterial({color:'#f4ead6',roughness:1,emissive:'#ffcf8a',emissiveIntensity:0.15,side:THREE.DoubleSide}),
+    leaf:mat('#4f6f45',0.8),pot:mat('#b5674a',0.9),curtain:mat('#f2ede4',1),art:new THREE.MeshStandardMaterial({map:art,roughness:0.9}),
+    glass:new THREE.MeshStandardMaterial({color:'#bfd7e6',roughness:0.1,transparent:true,opacity:0.18})};
+  M.floor.map=wood;
+
+  // Sala: piso, pared del fondo y pared con ventana
+  box(6,0.1,6,M.floor,0,-0.05,0);
+  box(6.1,3,0.1,M.wall,0,1.5,-3.05);
+  box(0.1,0.9,6,M.wall,-3.05,0.45,0);box(0.1,0.6,6,M.wall,-3.05,2.7,0);
+  box(0.1,1.5,2,M.wall,-3.05,1.65,-2);box(0.1,1.5,2,M.wall,-3.05,1.65,2);
+  const gl=box(0.02,1.5,2,M.glass,-3.05,1.65,0);gl.castShadow=false;
+  box(0.06,1.56,0.05,M.dark,-3.0,1.65,0);box(0.06,0.05,2.04,M.dark,-3.0,1.65,0);
+  box(0.06,2.5,0.5,M.curtain,-2.92,1.35,-1.35);box(0.06,2.5,0.5,M.curtain,-2.92,1.35,1.35);
+  cyl(0.015,0.015,3.4,M.brass,-2.9,2.62,0).rotation.x=Math.PI/2;
+
+  // Alfombra
+  box(3.2,0.02,2.3,M.rug,0.3,0.01,-1.0);box(2.9,0.022,2.0,M.rugIn,0.3,0.012,-1.0);
+
+  // Sofá
+  box(2.2,0.22,0.92,M.fab,0.3,0.24,-2.42);
+  [-0.25,0.85].forEach(x=>box(1.06,0.17,0.74,M.fab,x,0.435,-2.34));
+  box(2.2,0.55,0.2,M.fab,0.3,0.62,-2.79);
+  [-0.81,1.41].forEach(x=>box(0.18,0.46,0.92,M.fab,x,0.46,-2.42));
+  [[-0.8,-2.05],[1.4,-2.05],[-0.8,-2.8],[1.4,-2.8]].forEach(([x,z])=>cyl(0.03,0.025,0.13,M.dark,x,0.065,z));
+  box(0.42,0.36,0.12,M.pil,-0.45,0.72,-2.6).rotation.set(-0.25,0.15,0.05);
+  box(0.42,0.36,0.12,M.pil,1.05,0.72,-2.6).rotation.set(-0.25,-0.15,-0.05);
+
+  // Mesa de centro
+  cyl(0.58,0.58,0.05,M.oak,0.3,0.42,-0.95);cyl(0.07,0.16,0.4,M.dark,0.3,0.2,-0.95);
+  box(0.34,0.05,0.24,M.pil,0.12,0.47,-0.85);box(0.3,0.04,0.21,M.curtain,0.13,0.515,-0.86);
+  cyl(0.06,0.08,0.22,M.pot,0.55,0.555,-1.08);
+
+  // Sillón
+  const ch=new THREE.Group();ch.position.set(2.15,0,-0.55);ch.rotation.y=-1.15;scene.add(ch);
+  box(0.82,0.16,0.78,M.chair,0,0.4,0,ch);box(0.82,0.6,0.14,M.chair,0,0.72,-0.34,ch).rotation.x=-0.12;
+  [-0.42,0.42].forEach(x=>box(0.07,0.06,0.74,M.oak,x,0.6,0,ch));
+  [[-0.36,0.32],[0.36,0.32],[-0.36,-0.32],[0.36,-0.32]].forEach(([x,z])=>cyl(0.025,0.02,0.34,M.oak,x,0.17,z,ch));
+  box(0.36,0.32,0.11,M.pil,0.05,0.62,-0.22,ch).rotation.x=-0.3;
+
+  // Mueble bajo con objetos
+  box(1.15,0.55,0.42,M.oak,2.35,0.4,-2.75);[2.0,2.7].forEach(x=>cyl(0.02,0.02,0.13,M.dark,x,0.065,-2.75));
+  box(0.02,0.4,0.005,M.dark,2.35,0.4,-2.535);
+  cyl(0.09,0.06,0.34,M.curtain,2.05,0.845,-2.75);
+  [0,0.04,0.08].forEach((y,i)=>box(0.3-i*0.03,0.04,0.22,[M.pil,M.dark,M.curtain][i],2.6,0.7+y,-2.75));
+
+  // Cuadro
+  box(1.24,0.84,0.04,M.dark,0.3,1.75,-2.98);box(1.14,0.74,0.01,M.art,0.3,1.75,-2.955);
+
+  // Lámpara de pie (rincón de lectura)
+  cyl(0.18,0.2,0.04,M.dark,-1.45,0.02,-2.5);cyl(0.014,0.014,1.6,M.brass,-1.45,0.82,-2.5);
+  const shade=cyl(0.17,0.26,0.32,M.shade,-1.45,1.66,-2.5,undefined,40);shade.castShadow=false;
+  const lamp=new THREE.PointLight('#ffc27a',0.5,7,2);lamp.position.set(-1.45,1.5,-2.5);lamp.castShadow=true;lamp.shadow.mapSize.set(1024,1024);lamp.shadow.bias=-0.004;scene.add(lamp);
+
+  // Planta
+  cyl(0.22,0.17,0.46,M.pot,-2.45,0.23,-2.45);
+  [[0,0.75,0,0.32],[0.15,1.0,0.08,0.26],[-0.14,0.95,-0.1,0.27],[0.05,1.22,-0.05,0.22],[-0.1,0.62,0.15,0.22]].forEach(([x,y,z,s])=>{const l=add(new THREE.IcosahedronGeometry(s,1),M.leaf,-2.45+x,y,-2.45+z);l.scale.y=1.25});
+
+  // Luces
+  const hemi=new THREE.HemisphereLight('#fff7ec','#8c7b68',0.55);scene.add(hemi);
+  const sun=new THREE.DirectionalLight('#fff1dc',2.2);sun.position.set(-9,5.5,1.5);sun.target.position.set(0,0,-0.5);scene.add(sun,sun.target);
+  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:1,far:25});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.02;
+  const fill=new THREE.DirectionalLight('#ffffff',0.35);fill.position.set(6,6,8);scene.add(fill);
+
+  const MODES={'Día':{bg:'#e4e0d8',sun:2.2,hemi:0.55,fill:0.35,lamp:0.5,glow:0.15,exp:1.05},'Noche':{bg:'#12151b',sun:0.04,hemi:0.1,fill:0.06,lamp:3.2,glow:1.4,exp:1.15}};
+  const setMode=n=>{const m=MODES[n];scene.background=new THREE.Color(m.bg);sun.intensity=m.sun;hemi.intensity=m.hemi;fill.intensity=m.fill;lamp.intensity=m.lamp;M.shade.emissiveIntensity=m.glow;r.toneMappingExposure=m.exp};
+  const setPal=p=>{M.wall.color.set(p.wall);M.fab.color.set(p.fab);M.pil.color.set(p.pil);M.rug.color.set(p.rug);M.chair.color.set(p.chair)};
+
+  // Movimiento de cámara entre vistas
+  let anim=null;
+  const goView=v=>{const p1=new THREE.Vector3(...v.p),t1=new THREE.Vector3(...v.t);if(reduce){cam.position.copy(p1);ctl.target.copy(t1);return}anim={p0:cam.position.clone(),t0:ctl.target.clone(),p1,t1,s:performance.now()}};
+
+  // Controles
+  const group=(id,items,label,on,render)=>{const el=document.getElementById(id);el.innerHTML=items.map((it,i)=>render(it,i)).join('');
+    const bs=[...el.querySelectorAll('button')];bs.forEach((b,i)=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));on(items[i],i)}));return el};
+  group('views',VIEWS,'Vista',goView,(v,i)=>`<button type="button" aria-pressed="false">${v.n}</button>`);
+  const pals=group('pals',PALS,'Acabados',(p)=>{setPal(p);fname.textContent=p.n},(p,i)=>`<button type="button" class="sw" aria-pressed="${i===0}" aria-label="Acabado ${p.n}" title="${p.n}"><i style="background:linear-gradient(135deg,${p.fab} 50%,${p.wall} 50%)"></i></button>`);
+  const fname=document.createElement('span');fname.className='fname';fname.textContent=PALS[0].n;pals.append(fname);
+  group('lights',Object.keys(MODES),'Luz',setMode,(n,i)=>`<button type="button" aria-pressed="${i===0}">${n}</button>`);
+  const spin=document.getElementById('spin');
+  spin.addEventListener('click',()=>{ctl.autoRotate=!ctl.autoRotate;spin.setAttribute('aria-pressed',ctl.autoRotate)});
+  if(!stage.requestFullscreen)document.getElementById('fs').hidden=true;
+  document.getElementById('fs').addEventListener('click',()=>{try{const p=document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}});
+  ctl.addEventListener('start',()=>{anim=null;hint.style.opacity=0});
+
+  setMode('Día');
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?52:40;cam.updateProjectionMatrix()};
+  const ro=new ResizeObserver(size);ro.observe(stage);size();
+  msg.remove();
+
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  r.setAnimationLoop(now=>{
+    if(anim){const k=Math.min(1,(now-anim.s)/1100),e=ease(k);cam.position.lerpVectors(anim.p0,anim.p1,e);ctl.target.lerpVectors(anim.t0,anim.t1,e);if(k===1)anim=null}
+    ctl.update();r.render(scene,cam);
+  });
+}
+}
+</script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<script>
+{
+const mv=document.getElementById('mv'),stat=document.getElementById('arstat'),fab=document.getElementById('fabrics');
+const ES={'Black':'Negro','Champagne':'Champaña','Gray':'Gris','Navy':'Azul marino','Pale Pink':'Rosa pálido'};
+const SW={'Black':'#26262a','Champagne':'#cdb99a','Gray':'#8e8f93','Navy':'#2b3550','Pale Pink':'#d9b4ad'};
+mv.addEventListener('load',()=>{
+  const vs=mv.availableVariants||[];
+  fab.innerHTML=vs.map((v,i)=>`<button type="button" class="sw" aria-pressed="${i===0}" aria-label="Color ${ES[v]||v}" title="${ES[v]||v}"><i style="background:${SW[v]||'#999'}"></i></button>`).join('');
+  const bs=[...fab.querySelectorAll('button')];
+  bs.forEach((b,i)=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));mv.variantName=vs[i]}));
+  if(vs.length)mv.variantName=vs[0];
+  stat.textContent=mv.canActivateAR?'Listo: pulsa «Ver en tu espacio» sobre el sofá para abrir la cámara.':'Abre esta página en tu celular (iPhone o Android) para ver el sofá en tu espacio. En computadora puedes girarlo y acercarlo.';
+});
+mv.addEventListener('error',()=>{stat.textContent='No se pudo cargar el sofá en 3D. Revisa la conexión y recarga la página.'});
+mv.addEventListener('ar-status',e=>{if(e.detail.status==='failed')stat.textContent='No se pudo abrir la cámara. Abre esta página en Safari (iPhone) o Chrome (Android) y vuelve a intentarlo.'});
+}
+</script>
+</body>
